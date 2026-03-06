@@ -1,0 +1,22 @@
+{
+  "name": "Maison Héron - Factures",
+  "short_name": "Maison Héron",
+  "description": "Application de facturation Maison Héron père et filles",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2c5f2e",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

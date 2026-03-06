@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Maison Héron">
+  <meta name="theme-color" content="#2c5f2e">
+  <link rel="manifest" href="manifest.json">
+  <title>Maison Héron - Factures</title>
+  <style>
+    :root {
+      --vert: #2c5f2e;
+      --vert-clair: #4a8c4d;
+      --vert-pale: #e8f5e9;
+      --or: #b8860b;
+      --gris: #f5f5f5;
+      --gris-fonce: #555;
+      --rouge: #c0392b;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f0f0; color: #222; min-height: 100vh; }
+
+    /* ===== NAVIGATION ===== */
+    nav { background: var(--vert); color: white; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    nav h1 { font-size: 16px; font-weight: 700; }
+    nav .nav-btns { display: flex; gap: 8px; }
+    nav button { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 6px 12px; border-radius: 20px; font-size: 13px; cursor: pointer; transition: background 0.2s; }
+    nav button.active, nav button:hover { background: rgba(255,255,255,0.35); }
+
+    /* ===== PAGES ===== */
+    .page { display: none; padding: 16px; max-width: 900px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    /* ===== EN-TÊTE FACTURE ===== */
+    .facture-header { background: white; border-radius: var(--radius); padding: 20px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 500px) { .facture-header { grid-template-columns: 1fr; } }
+    .entreprise-info h2 { font-size: 18px; font-weight: 800; color: var(--vert); margin-bottom: 4px; }
+    .entreprise-info p { font-size: 12px; color: var(--gris-fonce); line-height: 1.7; }
+    .entreprise-info .siret { font-size: 11px; color: #888; margin-top: 4px; }
+    .client-info { border-left: 3px solid var(--vert-pale); padding-left: 16px; }
+    @media (max-width: 500px) { .client-info { border-left: none; border-top: 3px solid var(--vert-pale); padding-left: 0; padding-top: 12px; } }
+    .client-info label { font-size: 11px; font-weight: 600; color: var(--vert); text-transform: uppercase; display: block; margin-bottom: 2px; margin-top: 8px; }
+    .client-info label:first-child { margin-top: 0; }
+    .client-info input { width: 100%; border: 1px solid #ddd; border-radius: 6px; padding: 6px 8px; font-size: 13px; background: var(--gris); color: #222; }
+    .client-info input:focus { outline: none; border-color: var(--vert); background: white; }
+
+    /* ===== META FACTURE ===== */
+    .facture-meta { background: white; border-radius: var(--radius); padding: 11px 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .facture-meta span { font-size: 13px; color: var(--gris-fonce); }
+    .facture-meta strong { color: var(--vert); font-size: 15px; }
+
+    /* ===== CATALOGUE ===== */
+    .catalogue-section { background: white; border-radius: var(--radius); padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .catalogue-section h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--vert); margin-bottom: 10px; letter-spacing: 0.5px; }
+    .catalogue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+    .produit-btn { background: var(--vert-pale); border: 2px solid transparent; border-radius: 8px; padding: 10px 8px; cursor: pointer; transition: all 0.15s; text-align: center; user-select: none; }
+    .produit-btn:hover { border-color: var(--vert); background: #d4edda; }
+    .produit-btn .nom { font-size: 13px; font-weight: 700; color: #222; display: block; margin-bottom: 6px; }
+    .produit-btn .prix-wrap { display: flex; align-items: center; justify-content: center; gap: 3px; }
+    .produit-btn .prix-input {
+      font-size: 14px; font-weight: 700; color: var(--vert);
+      border: 1px solid #aed6b0; border-radius: 5px;
+      background: white; width: 72px; text-align: center; padding: 4px 4px;
+    }
+    .produit-btn .prix-input:focus { outline: 2px solid var(--vert); }
+    .produit-btn .euro { font-size: 13px; color: var(--vert-clair); font-weight: 700; }
+    .btn-ajouter-produit { background: white; border: 2px dashed #bbb; border-radius: 8px; padding: 10px 8px; cursor: pointer; text-align: center; color: #888; font-size: 13px; transition: all 0.15s; }
+    .btn-ajouter-produit:hover { border-color: var(--vert); color: var(--vert); }
+
+    /* ===== LIGNES FACTURE ===== */
+    .lignes-section { background: white; border-radius: var(--radius); padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); min-height: 70px; }
+    .lignes-section h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--vert); margin-bottom: 10px; letter-spacing: 0.5px; }
+    .ligne-vide { text-align: center; color: #aaa; font-size: 13px; padding: 18px; }
+    .ligne-facture { display: grid; grid-template-columns: 1fr 60px 80px 28px; gap: 6px; align-items: center; padding: 7px 0; border-bottom: 1px solid #f0f0f0; }
+    .ligne-facture:last-child { border-bottom: none; }
+    .ligne-facture input { border: 1px solid #e0e0e0; border-radius: 6px; padding: 5px 6px; font-size: 13px; background: var(--gris); color: #222; width: 100%; }
+    .ligne-facture input:focus { outline: none; border-color: var(--vert); background: white; }
+    .ligne-facture input[type="number"] { text-align: right; }
+    .ligne-facture .btn-suppr { background: none; border: none; color: var(--rouge); cursor: pointer; font-size: 20px; line-height: 1; padding: 2px; }
+    .ligne-header { display: grid; grid-template-columns: 1fr 60px 80px 28px; gap: 6px; padding-bottom: 6px; margin-bottom: 2px; border-bottom: 2px solid var(--vert-pale); }
+    .ligne-header span { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; }
+    .ligne-header span:nth-child(2), .ligne-header span:nth-child(3) { text-align: right; }
+
+    /* ===== REMISES ===== */
+    .remises-section { background: white; border-radius: var(--radius); padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .remises-section h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--vert); margin-bottom: 10px; letter-spacing: 0.5px; }
+    .remises-btns { display: flex; gap: 8px; }
+    .btn-remise { flex: 1; padding: 11px; border: 2px solid #ddd; border-radius: 8px; background: white; cursor: pointer; font-size: 14px; font-weight: 700; color: #555; transition: all 0.2s; }
+    .btn-remise:hover { border-color: var(--or); color: var(--or); }
+    .btn-remise.actif { border-color: var(--or); background: #fff8e1; color: var(--or); }
+
+    /* ===== TOTAUX ===== */
+    .totaux-section { background: white; border-radius: var(--radius); padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .totaux-section h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--vert); margin-bottom: 10px; letter-spacing: 0.5px; }
+    .ligne-total { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; border-bottom: 1px solid #f5f5f5; }
+    .ligne-total:last-child { border-bottom: none; }
+    .ligne-total .label { color: var(--gris-fonce); }
+    .ligne-total .montant { font-weight: 600; }
+    .ligne-total.tva { font-size: 12px; }
+    .ligne-total.tva .label { color: #999; font-style: italic; }
+    .ligne-total.remise .montant { color: var(--or); }
+    .ligne-total.grand-total { margin-top: 8px; padding-top: 12px; border-top: 2px solid var(--vert); font-size: 18px; font-weight: 800; }
+    .ligne-total.grand-total .label { color: var(--vert); }
+    .ligne-total.grand-total .montant { color: var(--vert); }
+
+    /* ===== BOUTONS ACTION ===== */
+    .actions-section { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+    .btn-action { flex: 1; min-width: 110px; padding: 16px 10px; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-voir { background: var(--vert); color: white; font-size: 16px; }
+    .btn-voir:hover { background: var(--vert-clair); }
+    .btn-nouvelle { background: #e0e0e0; color: #333; }
+    .btn-nouvelle:hover { background: #ccc; }
+
+    /* ===== APERÇU FACTURE (plein écran dans la même page) ===== */
+    #apercu-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #f0f0f0;
+      z-index: 300;
+      overflow-y: auto;
+    }
+    #apercu-overlay.open { display: block; }
+    #apercu-barre {
+      background: #2c5f2e;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+    #apercu-barre .titre { color: white; font-size: 14px; font-weight: 700; }
+    #apercu-barre .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    #apercu-barre button {
+      padding: 10px 16px; border: none; border-radius: 8px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-ap-retour { background: rgba(255,255,255,0.25); color: white; }
+    .btn-ap-impr { background: white; color: #2c5f2e; }
+    #apercu-conseil {
+      background: #e8f5e9;
+      border-left: 4px solid #2c5f2e;
+      padding: 10px 16px;
+      font-size: 12px;
+      color: #444;
+      line-height: 1.8;
+    }
+    #apercu-conseil strong { color: #2c5f2e; }
+    #apercu-wrap {
+      max-width: 780px;
+      margin: 20px auto;
+      background: white;
+      padding: 32px 36px;
+      border-radius: 8px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+    }
+    @media (max-width: 600px) {
+      #apercu-wrap { margin: 10px; padding: 18px 14px; }
+    }
+    @media print {
+      #apercu-barre, #apercu-conseil, nav, .page { display: none !important; }
+      #apercu-overlay { position: static !important; background: white !important; }
+      #apercu-wrap { margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; max-width: 100% !important; }
+    }
+
+    /* ===== BANNIÈRE ASTUCE ===== */
+    .astuce-envoi {
+      background: linear-gradient(135deg, #fff8e1, #fffde7);
+      border: 2px solid #f0c040;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #555;
+      line-height: 1.8;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .astuce-envoi .titre { font-weight: 800; color: #b8860b; font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .astuce-envoi ol { padding-left: 20px; }
+    .astuce-envoi li { margin-bottom: 4px; }
+    .astuce-envoi strong { color: #2c5f2e; }
+
+    /* ===== PAGE PRODUITS ===== */
+    .page-catalogue h2 { font-size: 18px; font-weight: 700; color: var(--vert); margin-bottom: 16px; }
+    .liste-produits { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .produit-item { background: white; border-radius: var(--radius); padding: 12px 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 10px; }
+    .produit-item input { border: 1px solid #e0e0e0; border-radius: 6px; padding: 6px 8px; font-size: 14px; background: var(--gris); color: #222; }
+    .produit-item input:focus { outline: none; border-color: var(--vert); background: white; }
+    .produit-item .inp-nom { flex: 1; }
+    .produit-item .inp-prix { width: 90px; text-align: right; }
+    .produit-item .btn-del { background: none; border: none; color: var(--rouge); cursor: pointer; font-size: 20px; padding: 2px 4px; }
+    .btn-nouveau-produit { width: 100%; padding: 14px; border: 2px dashed #bbb; border-radius: var(--radius); background: white; cursor: pointer; font-size: 14px; color: var(--vert); font-weight: 600; transition: all 0.2s; }
+    .btn-nouveau-produit:hover { border-color: var(--vert); background: var(--vert-pale); }
+    .btn-sauv-catalogue { width: 100%; padding: 14px; background: var(--vert); border: none; border-radius: var(--radius); color: white; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+
+    /* ===== HISTORIQUE ===== */
+    .page-historique h2 { font-size: 18px; font-weight: 700; color: var(--vert); margin-bottom: 16px; }
+    .hist-vide { text-align: center; color: #aaa; padding: 40px 20px; font-size: 14px; }
+    .facture-archivee { background: white; border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); cursor: pointer; transition: all 0.15s; display: flex; justify-content: space-between; align-items: center; }
+    .facture-archivee:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.12); transform: translateY(-1px); }
+    .fa-num { font-weight: 700; color: var(--vert); font-size: 14px; }
+    .fa-client { font-size: 12px; color: #777; margin-top: 2px; }
+    .fa-date { font-size: 11px; color: #aaa; }
+    .fa-total { font-size: 16px; font-weight: 800; color: var(--vert); }
+
+    /* ===== MODAL ===== */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: white; border-radius: 14px; padding: 24px; width: 100%; max-width: 380px; box-shadow: 0 8px 32px rgba(0,0,0,0.25); }
+    .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: var(--vert); }
+    .modal label { font-size: 12px; font-weight: 600; color: #666; display: block; margin-bottom: 4px; margin-top: 12px; }
+    .modal input { width: 100%; border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; font-size: 14px; color: #222; }
+    .modal input:focus { outline: none; border-color: var(--vert); }
+    .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+    .modal-btns button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn-annuler { background: #e0e0e0; color: #333; }
+    .btn-confirmer { background: var(--vert); color: white; }
+
+    /* ===== TOAST ===== */
+    .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: #333; color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; z-index: 500; transition: transform 0.3s; white-space: nowrap; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ===== IMPRESSION A4 ===== */
+    @media print {
+      @page { size: A4; margin: 18mm 15mm; }
+
+      nav, .catalogue-section, .remises-section, .actions-section,
+      .astuce-envoi, .page-catalogue, .page-historique, .ligne-facture .btn-suppr,
+      .toast, .modal-overlay { display: none !important; }
+
+      body { background: white; font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #000; }
+      .page { display: block !important; padding: 0; max-width: 100%; }
+      #page-facture { display: block !important; }
+
+      .facture-header {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        box-shadow: none;
+        border-radius: 0;
+        padding: 0 0 16px 0;
+        margin-bottom: 12px;
+        border-bottom: 3px solid #2c5f2e;
+      }
+      .entreprise-info h2 { font-size: 17pt; color: #2c5f2e; margin-bottom: 5px; }
+      .entreprise-info p { font-size: 10pt; line-height: 1.6; }
+      .entreprise-info .siret { font-size: 9pt; color: #666; }
+      .client-info { border-left: 2px solid #2c5f2e; padding-left: 16px; }
+      .client-info label { font-size: 8pt; font-weight: bold; text-transform: uppercase; color: #2c5f2e; display: block; margin-bottom: 1px; margin-top: 6px; }
+      .client-info label:first-child { margin-top: 0; }
+      .client-info input { border: none !important; background: transparent !important; padding: 0 !important; font-size: 11pt; color: #000; width: 100%; }
+
+      .facture-meta { box-shadow: none; border-radius: 0; padding: 8px 0; margin-bottom: 14px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; }
+      .facture-meta span { font-size: 10pt; }
+      .facture-meta strong { color: #2c5f2e; font-size: 12pt; }
+
+      .lignes-section { box-shadow: none; border-radius: 0; padding: 0; margin-bottom: 14px; }
+      .lignes-section h3 { display: none; }
+      .ligne-header { display: grid !important; grid-template-columns: 1fr 60pt 80pt; gap: 0; padding: 6px 8px; background: #2c5f2e; border-radius: 0; }
+      .ligne-header span { color: white !important; font-size: 9pt; font-weight: bold; text-transform: uppercase; }
+      .ligne-header span:last-child { display: none; }
+      .ligne-header span:nth-child(2), .ligne-header span:nth-child(3) { text-align: right; }
+      .ligne-facture { display: grid !important; grid-template-columns: 1fr 60pt 80pt; gap: 0; padding: 7px 8px; border-bottom: 1px solid #e8e8e8; page-break-inside: avoid; }
+      .ligne-facture:nth-child(even) { background: #f9f9f9; }
+      .ligne-facture input { border: none !important; background: transparent !important; padding: 0 !important; font-size: 11pt; color: #000; }
+      .ligne-facture input[type="number"] { text-align: right; }
+
+      .totaux-section { box-shadow: none; border-radius: 0; padding: 10px 0 0 0; margin-top: 10px; page-break-inside: avoid; }
+      .totaux-section h3 { display: none; }
+      .ligne-total { padding: 5px 0; font-size: 11pt; border-bottom: 1px solid #eee; }
+      .ligne-total.tva { font-size: 9pt; }
+      .ligne-total.grand-total { border-top: 2px solid #2c5f2e; margin-top: 6px; padding-top: 8px; font-size: 14pt; font-weight: bold; }
+      .ligne-total.grand-total .label, .ligne-total.grand-total .montant { color: #2c5f2e; }
+
+      .print-footer { display: block !important; margin-top: 30px; padding-top: 10px; border-top: 1px solid #ccc; font-size: 9pt; color: #666; text-align: center; line-height: 1.6; }
+    }
+
+    .print-footer { display: none; }
+  </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav>
+  <h1>🦢 Maison Héron</h1>
+  <div class="nav-btns">
+    <button onclick="afficherPage('facture')" id="nav-facture" class="active">Facture</button>
+    <button onclick="afficherPage('catalogue')" id="nav-catalogue">Produits</button>
+    <button onclick="afficherPage('historique')" id="nav-historique">Historique</button>
+  </div>
+</nav>
+
+<!-- ===== PAGE FACTURE ===== -->
+<div class="page active" id="page-facture">
+
+  <div class="facture-header">
+    <div class="entreprise-info">
+      <h2>Maison Héron<br>père et filles</h2>
+      <p>49 rue de Paris<br>27400 Louviers<br>contact@maisonheron.com</p>
+      <p class="siret">SIRET : 520 884 974 00046</p>
+    </div>
+    <div class="client-info">
+      <label>Nom / Entreprise</label>
+      <input type="text" id="client-nom" placeholder="Optionnel">
+      <label>Téléphone</label>
+      <input type="tel" id="client-tel" placeholder="Optionnel">
+      <label>Email client</label>
+      <input type="email" id="client-email" placeholder="ex: client@mail.com">
+    </div>
+  </div>
+
+  <div class="facture-meta">
+    <span>Facture n° <strong id="num-facture">—</strong></span>
+    <span id="date-facture"></span>
+  </div>
+
+  <div class="catalogue-section">
+    <h3>Cliquez pour ajouter — modifiez le prix dans le champ blanc</h3>
+    <div class="catalogue-grid" id="catalogue-grid"></div>
+  </div>
+
+  <div class="lignes-section">
+    <h3>Détail de la facture</h3>
+    <div class="ligne-header" id="ligne-header" style="display:none">
+      <span>Article</span><span>Qté</span><span>Prix u.</span><span></span>
+    </div>
+    <div id="lignes-container">
+      <div class="ligne-vide">Cliquez sur un article ci-dessus pour l'ajouter</div>
+    </div>
+  </div>
+
+  <div class="remises-section">
+    <h3>Remise client</h3>
+    <div class="remises-btns">
+      <button class="btn-remise actif" id="btn-remise-0" onclick="setRemise(0)">Aucune</button>
+      <button class="btn-remise" id="btn-remise-10" onclick="setRemise(10)">-10%</button>
+      <button class="btn-remise" id="btn-remise-20" onclick="setRemise(20)">-20%</button>
+    </div>
+  </div>
+
+  <div class="totaux-section">
+    <h3>Récapitulatif</h3>
+    <div class="ligne-total">
+      <span class="label">Sous-total HT</span>
+      <span class="montant" id="total-ht">0,00 €</span>
+    </div>
+    <div class="ligne-total remise" id="ligne-remise" style="display:none">
+      <span class="label" id="label-remise">Remise</span>
+      <span class="montant" id="montant-remise">0,00 €</span>
+    </div>
+    <div class="ligne-total tva">
+      <span class="label">dont TVA 5,5%</span>
+      <span class="montant" id="montant-tva">0,00 €</span>
+    </div>
+    <div class="ligne-total grand-total">
+      <span class="label">TOTAL TTC</span>
+      <span class="montant" id="total-ttc">0,00 €</span>
+    </div>
+  </div>
+
+  <!-- Pied de page impression uniquement -->
+  <div class="print-footer">
+    Maison Héron père et filles — 49 rue de Paris, 27400 Louviers<br>
+    contact@maisonheron.com — SIRET : 520 884 974 00046<br>
+    TVA non applicable, article 293B du CGI — Taux TVA appliqué : 5,5%
+  </div>
+
+  <!-- Astuce envoi -->
+  <div class="astuce-envoi">
+    <div class="titre">📤 Comment envoyer la facture par mail</div>
+    <ol>
+      <li>Cliquez <strong>"Voir la facture"</strong> ci-dessous</li>
+      <li><strong>iPhone/iPad :</strong> appuyez sur <strong>↑</strong> en bas de Safari → <strong>"Envoyer par Mail"</strong></li>
+      <li><strong>Mac :</strong> cliquez <strong>"Imprimer / PDF"</strong> → <strong>"Enregistrer en PDF"</strong></li>
+    </ol>
+  </div>
+
+  <div class="actions-section">
+    <button class="btn-action btn-voir" onclick="voirFacture()">📋 Voir la facture</button>
+    <button class="btn-action btn-nouvelle" onclick="nouvelleFacture()">➕ Nouvelle</button>
+  </div>
+
+</div>
+
+<!-- ===== PAGE PRODUITS ===== -->
+<div class="page page-catalogue" id="page-catalogue">
+  <h2>Gérer les produits</h2>
+  <div class="liste-produits" id="liste-produits-edit"></div>
+  <button class="btn-nouveau-produit" onclick="ajouterNouveauProduit()">+ Ajouter un produit</button>
+  <button class="btn-sauv-catalogue" onclick="sauvegarderCatalogue()">✅ Sauvegarder</button>
+</div>
+
+<!-- ===== PAGE HISTORIQUE ===== -->
+<div class="page page-historique" id="page-historique">
+  <h2>Factures envoyées</h2>
+  <div id="liste-historique"></div>
+</div>
+
+<!-- ===== APERÇU FACTURE ===== -->
+<div id="apercu-overlay">
+  <div id="apercu-barre">
+    <div class="titre" id="apercu-titre">Facture</div>
+    <div class="btns">
+      <button class="btn-ap-retour" onclick="fermerApercu()">← Retour</button>
+      <button class="btn-ap-impr" onclick="window.print()">🖨️ Imprimer / PDF</button>
+    </div>
+  </div>
+  <div id="apercu-conseil">
+    📱 <strong>iPhone/iPad :</strong> appuyez sur <strong>↑</strong> en bas de Safari → <strong>"Envoyer par Mail"</strong>
+    &nbsp;|&nbsp;
+    💻 <strong>Mac :</strong> cliquez <strong>"Imprimer / PDF"</strong> → <strong>"Enregistrer en PDF"</strong>
+  </div>
+  <div id="apercu-wrap"></div>
+</div>
+
+<!-- Modal nouveau produit rapide -->
+<div class="modal-overlay" id="modal-produit">
+  <div class="modal">
+    <h3>Nouveau produit</h3>
+    <label>Nom du produit</label>
+    <input type="text" id="modal-nom" placeholder="Ex : Croque Mr">
+    <label>Prix unitaire (€)</label>
+    <input type="number" id="modal-prix" placeholder="Ex : 6.50" step="0.01" min="0">
+    <div class="modal-btns">
+      <button class="btn-annuler" onclick="fermerModal()">Annuler</button>
+      <button class="btn-confirmer" onclick="confirmerNouveauProduit()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== CONSTANTES ==========
+const TVA_TAUX = 0.055;
+
+// ========== ÉTAT ==========
+let catalogue = [];
+let lignes = [];
+let remise = 0;
+let numFacture = 1;
+
+// ========== INITIALISATION ==========
+function init() {
+  const catSaved = localStorage.getItem('mh_catalogue');
+  if (catSaved) {
+    catalogue = JSON.parse(catSaved);
+  } else {
+    catalogue = [
+      { id: 1, nom: 'Croque Mr',    prix: 0 },
+      { id: 2, nom: 'Flan part',    prix: 0 },
+      { id: 3, nom: 'Flan 6 pers',  prix: 0 },
+      { id: 4, nom: '2 Flan',       prix: 0 },
+      { id: 5, nom: 'Menu',         prix: 0 },
+    ];
+    sauvegarderCatLocal();
+  }
+
+  const n = localStorage.getItem('mh_num_facture');
+  numFacture = n ? parseInt(n) : 1;
+
+  afficherDate();
+  afficherNumFacture();
+  renderCatalogue();
+  calculerTotaux();
+}
+
+function afficherDate() {
+  document.getElementById('date-facture').textContent =
+    new Date().toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', year:'numeric' });
+}
+
+function afficherNumFacture() {
+  const annee = new Date().getFullYear();
+  document.getElementById('num-facture').textContent =
+    `FAC-${annee}-${String(numFacture).padStart(3,'0')}`;
+}
+
+// ========== CATALOGUE ==========
+function renderCatalogue() {
+  const grid = document.getElementById('catalogue-grid');
+  grid.innerHTML = '';
+
+  catalogue.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'produit-btn';
+
+    const nomSpan = document.createElement('span');
+    nomSpan.className = 'nom';
+    nomSpan.textContent = p.nom;
+
+    const prixWrap = document.createElement('div');
+    prixWrap.className = 'prix-wrap';
+
+    const prixInput = document.createElement('input');
+    prixInput.type = 'number';
+    prixInput.className = 'prix-input';
+    prixInput.min = '0';
+    prixInput.step = '0.01';
+    prixInput.placeholder = '0,00';
+    prixInput.value = p.prix > 0 ? p.prix : '';
+    prixInput.title = 'Tapez le prix ici';
+
+    prixInput.addEventListener('input', e => {
+      p.prix = parseFloat(e.target.value) || 0;
+      sauvegarderCatLocal();
+    });
+    prixInput.addEventListener('change', e => {
+      p.prix = parseFloat(e.target.value) || 0;
+      sauvegarderCatLocal();
+    });
+    prixInput.addEventListener('click', e => e.stopPropagation());
+    prixInput.addEventListener('mousedown', e => e.stopPropagation());
+    prixInput.addEventListener('touchstart', e => e.stopPropagation());
+
+    const euro = document.createElement('span');
+    euro.className = 'euro';
+    euro.textContent = '€';
+
+    prixWrap.appendChild(prixInput);
+    prixWrap.appendChild(euro);
+    div.appendChild(nomSpan);
+    div.appendChild(prixWrap);
+
+    div.addEventListener('click', () => ajouterLigne(p));
+    grid.appendChild(div);
+  });
+
+  const btnAjout = document.createElement('button');
+  btnAjout.className = 'btn-ajouter-produit';
+  btnAjout.textContent = '+ Nouveau';
+  btnAjout.onclick = () => ouvrirModal();
+  grid.appendChild(btnAjout);
+}
+
+// ========== LIGNES FACTURE ==========
+function ajouterLigne(produit) {
+  const existante = lignes.find(l => l.nom === produit.nom);
+  if (existante) {
+    existante.qte += 1;
+  } else {
+    lignes.push({ id: Date.now(), nom: produit.nom, qte: 1, prix: produit.prix });
+  }
+  renderLignes();
+  calculerTotaux();
+}
+
+function supprimerLigne(id) {
+  lignes = lignes.filter(l => l.id !== id);
+  renderLignes();
+  calculerTotaux();
+}
+
+function renderLignes() {
+  const container = document.getElementById('lignes-container');
+  const header = document.getElementById('ligne-header');
+
+  if (lignes.length === 0) {
+    header.style.display = 'none';
+    container.innerHTML = '<div class="ligne-vide">Cliquez sur un article ci-dessus pour l\'ajouter</div>';
+    return;
+  }
+
+  header.style.display = 'grid';
+  container.innerHTML = '';
+  lignes.forEach(l => {
+    const div = document.createElement('div');
+    div.className = 'ligne-facture';
+    div.innerHTML = `
+      <input type="text" value="${l.nom}" onchange="updateLigne(${l.id},'nom',this.value)">
+      <input type="number" value="${l.qte}" min="1" onchange="updateLigne(${l.id},'qte',parseFloat(this.value)||1)">
+      <input type="number" value="${l.prix||''}" min="0" step="0.01" placeholder="Prix" onchange="updateLigne(${l.id},'prix',parseFloat(this.value)||0)">
+      <button class="btn-suppr" onclick="supprimerLigne(${l.id})">×</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function updateLigne(id, champ, valeur) {
+  const l = lignes.find(l => l.id === id);
+  if (l) { l[champ] = valeur; calculerTotaux(); }
+}
+
+// ========== REMISES ==========
+function setRemise(pct) {
+  remise = pct;
+  [0, 10, 20].forEach(v =>
+    document.getElementById(`btn-remise-${v}`).classList.toggle('actif', v === pct)
+  );
+  calculerTotaux();
+}
+
+// ========== CALCULS ==========
+function calculerTotaux() {
+  const sousTotal = lignes.reduce((acc, l) => acc + (l.qte * l.prix), 0);
+  const montantRemise = sousTotal * (remise / 100);
+  const apresRemise = sousTotal - montantRemise;
+  const tva = apresRemise * TVA_TAUX / (1 + TVA_TAUX);
+  const ht = apresRemise - tva;
+
+  document.getElementById('total-ht').textContent = fmt(ht);
+  document.getElementById('montant-tva').textContent = fmt(tva);
+  document.getElementById('total-ttc').textContent = fmt(apresRemise);
+
+  const ligneRemise = document.getElementById('ligne-remise');
+  if (remise > 0) {
+    ligneRemise.style.display = 'flex';
+    document.getElementById('label-remise').textContent = `Remise -${remise}%`;
+    document.getElementById('montant-remise').textContent = '-' + fmt(montantRemise);
+  } else {
+    ligneRemise.style.display = 'none';
+  }
+}
+
+function fmt(v) {
+  return v.toFixed(2).replace('.', ',') + ' €';
+}
+
+// ========== NOUVELLE FACTURE ==========
+function nouvelleFacture() {
+  if (lignes.length > 0 && !confirm('Créer une nouvelle facture ? La facture actuelle sera effacée.')) return;
+  lignes = [];
+  remise = 0;
+  numFacture++;
+  localStorage.setItem('mh_num_facture', numFacture);
+  document.getElementById('client-nom').value = '';
+  document.getElementById('client-tel').value = '';
+  document.getElementById('client-email').value = '';
+  setRemise(0);
+  renderLignes();
+  afficherDate();
+  afficherNumFacture();
+  calculerTotaux();
+}
+
+// ========== DONNÉES FACTURE ==========
+function getDonnees() {
+  return {
+    numFact:     document.getElementById('num-facture').textContent,
+    dateFact:    document.getElementById('date-facture').textContent,
+    clientNom:   document.getElementById('client-nom').value.trim(),
+    clientTel:   document.getElementById('client-tel').value.trim(),
+    clientEmail: document.getElementById('client-email').value.trim(),
+    totalTTC:    document.getElementById('total-ttc').textContent,
+    tvaAff:      document.getElementById('montant-tva').textContent,
+    htAff:       document.getElementById('total-ht').textContent,
+  };
+}
+
+// ========== GÉNÉRER HTML FACTURE ==========
+function genererCorpsFacture(d) {
+  let lignesHTML = '';
+  lignes.forEach((l, i) => {
+    const bg = i % 2 === 1 ? '#f5faf5' : '#ffffff';
+    lignesHTML += `
+    <tr>
+      <td style="padding:9px 14px;border-bottom:1px solid #e8e8e8;background:${bg};font-family:Arial,sans-serif;font-size:11pt">${l.nom}</td>
+      <td style="padding:9px 14px;border-bottom:1px solid #e8e8e8;background:${bg};text-align:center;font-family:Arial,sans-serif;font-size:11pt">${l.qte}</td>
+      <td style="padding:9px 14px;border-bottom:1px solid #e8e8e8;background:${bg};text-align:right;font-family:Arial,sans-serif;font-size:11pt">${fmt(l.prix)}</td>
+      <td style="padding:9px 14px;border-bottom:1px solid #e8e8e8;background:${bg};text-align:right;font-family:Arial,sans-serif;font-size:11pt;font-weight:bold">${fmt(l.qte * l.prix)}</td>
+    </tr>`;
+  });
+
+  let remiseHTML = '';
+  if (remise > 0) {
+    const montantR = lignes.reduce((a,l) => a + l.qte * l.prix, 0) * remise / 100;
+    remiseHTML = `
+    <tr>
+      <td colspan="3" style="padding:7px 14px;text-align:right;font-family:Arial,sans-serif;font-size:10pt;color:#b8860b;font-style:italic">Remise -${remise}%</td>
+      <td style="padding:7px 14px;text-align:right;font-family:Arial,sans-serif;font-size:10pt;color:#b8860b;font-weight:bold">- ${fmt(montantR)}</td>
+    </tr>`;
+  }
+
+  let clientHTML = '';
+  if (d.clientNom || d.clientTel || d.clientEmail) {
+    clientHTML += d.clientNom  ? `<div style="font-family:Arial,sans-serif;font-size:8pt;font-weight:bold;text-transform:uppercase;color:#2c5f2e;margin-bottom:2px">Client</div><div style="font-family:Arial,sans-serif;font-size:12pt;font-weight:bold;color:#111;margin-bottom:8px">${d.clientNom}</div>` : '';
+    clientHTML += d.clientTel  ? `<div style="font-family:Arial,sans-serif;font-size:8pt;font-weight:bold;text-transform:uppercase;color:#2c5f2e;margin-bottom:2px">Téléphone</div><div style="font-family:Arial,sans-serif;font-size:11pt;color:#111;margin-bottom:8px">${d.clientTel}</div>` : '';
+    clientHTML += d.clientEmail? `<div style="font-family:Arial,sans-serif;font-size:8pt;font-weight:bold;text-transform:uppercase;color:#2c5f2e;margin-bottom:2px">Email</div><div style="font-family:Arial,sans-serif;font-size:11pt;color:#111">${d.clientEmail}</div>` : '';
+    clientHTML = `<td valign="top" align="right"><div style="border-left:3px solid #2c5f2e;padding-left:16px">${clientHTML}</div></td>`;
+  } else {
+    clientHTML = `<td></td>`;
+  }
+
+  return `
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:0">
+    <tr>
+      <td valign="top" style="padding-bottom:16px;border-bottom:3px solid #2c5f2e">
+        <div style="font-family:Arial,sans-serif;font-size:22pt;font-weight:900;color:#2c5f2e;line-height:1.2;margin-bottom:8px">Maison Héron<br>père et filles</div>
+        <div style="font-family:Arial,sans-serif;font-size:10pt;color:#444;line-height:1.9">49 rue de Paris<br>27400 Louviers<br>contact@maisonheron.com</div>
+        <div style="font-family:Arial,sans-serif;font-size:9pt;color:#999;margin-top:5px">SIRET : 520 884 974 00046</div>
+      </td>
+      ${clientHTML}
+    </tr>
+  </table>
+
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;margin-bottom:18px;border-bottom:1px solid #ddd;padding-bottom:10px">
+    <tr>
+      <td style="font-family:Arial,sans-serif;font-size:10pt;color:#555">
+        Facture n° <strong style="font-size:13pt;color:#2c5f2e">${d.numFact}</strong>
+      </td>
+      <td align="right" style="font-family:Arial,sans-serif;font-size:10pt;color:#555">
+        Date : <strong>${d.dateFact}</strong>
+      </td>
+    </tr>
+  </table>
+
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">
+    <thead>
+      <tr style="background:#2c5f2e">
+        <th style="padding:9px 14px;color:#fff;font-family:Arial,sans-serif;font-size:9pt;text-transform:uppercase;text-align:left">Article</th>
+        <th style="padding:9px 14px;color:#fff;font-family:Arial,sans-serif;font-size:9pt;text-transform:uppercase;text-align:center;width:60px">Qté</th>
+        <th style="padding:9px 14px;color:#fff;font-family:Arial,sans-serif;font-size:9pt;text-transform:uppercase;text-align:right;width:120px">Prix unit.</th>
+        <th style="padding:9px 14px;color:#fff;font-family:Arial,sans-serif;font-size:9pt;text-transform:uppercase;text-align:right;width:120px">Total</th>
+      </tr>
+    </thead>
+    <tbody>${lignesHTML}</tbody>
+  </table>
+
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:2px solid #2c5f2e;margin-top:0">
+    <tr>
+      <td colspan="3" style="padding:8px 14px;text-align:right;font-family:Arial,sans-serif;font-size:10pt;color:#555">Sous-total HT</td>
+      <td style="padding:8px 14px;text-align:right;font-family:Arial,sans-serif;font-size:10pt;width:120px">${d.htAff}</td>
+    </tr>
+    ${remiseHTML}
+    <tr>
+      <td colspan="3" style="padding:5px 14px;text-align:right;font-family:Arial,sans-serif;font-size:9pt;color:#888;font-style:italic">dont TVA 5,5%</td>
+      <td style="padding:5px 14px;text-align:right;font-family:Arial,sans-serif;font-size:9pt;color:#888">${d.tvaAff}</td>
+    </tr>
+    <tr>
+      <td colspan="3" style="padding:12px 14px;text-align:right;font-family:Arial,sans-serif;font-size:15pt;font-weight:900;color:#2c5f2e;border-top:2px solid #2c5f2e">TOTAL TTC</td>
+      <td style="padding:12px 14px;text-align:right;font-family:Arial,sans-serif;font-size:15pt;font-weight:900;color:#2c5f2e;border-top:2px solid #2c5f2e">${d.totalTTC}</td>
+    </tr>
+  </table>
+
+  <div style="margin-top:40px;padding-top:12px;border-top:1px solid #ddd;font-family:Arial,sans-serif;font-size:9pt;color:#888;text-align:center;line-height:2">
+    Maison Héron père et filles &mdash; 49 rue de Paris, 27400 Louviers<br>
+    contact@maisonheron.com &mdash; SIRET : 520 884 974 00046 &mdash; TVA 5,5%
+  </div>`;
+}
+
+// ========== 📋 VOIR LA FACTURE ==========
+function voirFacture() {
+  if (lignes.length === 0) { showToast('Ajoutez au moins un article'); return; }
+  sauvegarderHistorique();
+  const d = getDonnees();
+  document.getElementById('apercu-titre').textContent = 'Facture ' + d.numFact;
+  document.getElementById('apercu-wrap').innerHTML = genererCorpsFacture(d);
+  document.getElementById('apercu-overlay').classList.add('open');
+  window.scrollTo(0, 0);
+  showToast('✅ Facture sauvegardée');
+}
+
+function fermerApercu() {
+  document.getElementById('apercu-overlay').classList.remove('open');
+}
+
+// ========== SAUVEGARDER HISTORIQUE ==========
+function sauvegarderHistorique() {
+  const d = getDonnees();
+  const entree = {
+    id: Date.now(), num: d.numFact, date: d.dateFact,
+    client: d.clientNom || 'Sans nom', tel: d.clientTel, email: d.clientEmail,
+    lignes: lignes.map(l => ({ ...l })), remise, total: d.totalTTC,
+  };
+  const hist = JSON.parse(localStorage.getItem('mh_historique') || '[]');
+  const existe = hist.findIndex(h => h.num === d.numFact);
+  if (existe >= 0) hist[existe] = entree; else hist.unshift(entree);
+  localStorage.setItem('mh_historique', JSON.stringify(hist));
+}
+
+// ========== HISTORIQUE ==========
+function renderHistorique() {
+  const hist = JSON.parse(localStorage.getItem('mh_historique') || '[]');
+  const container = document.getElementById('liste-historique');
+  if (hist.length === 0) {
+    container.innerHTML = '<div class="hist-vide">Aucune facture dans l\'historique</div>';
+    return;
+  }
+  container.innerHTML = '';
+  hist.forEach(h => {
+    const div = document.createElement('div');
+    div.className = 'facture-archivee';
+    div.innerHTML = `
+      <div>
+        <div class="fa-num">${h.num}</div>
+        <div class="fa-client">${h.client}${h.email ? ' · ' + h.email : ''}</div>
+        <div class="fa-date">${h.date}</div>
+      </div>
+      <div class="fa-total">${h.total}</div>
+    `;
+    div.onclick = () => chargerFacture(h);
+    container.appendChild(div);
+  });
+}
+
+function chargerFacture(h) {
+  lignes = h.lignes.map(l => ({ ...l }));
+  remise = h.remise;
+  document.getElementById('client-nom').value  = h.client !== 'Sans nom' ? h.client : '';
+  document.getElementById('client-tel').value  = h.tel   || '';
+  document.getElementById('client-email').value = h.email || '';
+  setRemise(h.remise);
+  renderLignes();
+  calculerTotaux();
+  afficherPage('facture');
+  showToast('Facture chargée');
+}
+
+// ========== PAGE PRODUITS ==========
+function renderCatalogueEdit() {
+  const container = document.getElementById('liste-produits-edit');
+  container.innerHTML = '';
+  catalogue.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'produit-item';
+    div.innerHTML = `
+      <input class="inp-nom"  type="text"   value="${p.nom}"  placeholder="Nom"    onchange="catalogue[${i}].nom=this.value">
+      <input class="inp-prix" type="number" value="${p.prix}" placeholder="Prix €" step="0.01" min="0" onchange="catalogue[${i}].prix=parseFloat(this.value)||0">
+      <button class="btn-del" onclick="supprimerProduitCat(${i})">×</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function ajouterNouveauProduit() {
+  catalogue.push({ id: Date.now(), nom: 'Nouveau produit', prix: 0 });
+  renderCatalogueEdit();
+}
+
+function supprimerProduitCat(i) {
+  if (catalogue.length <= 1) { showToast('Gardez au moins un produit'); return; }
+  catalogue.splice(i, 1);
+  renderCatalogueEdit();
+}
+
+function sauvegarderCatalogue() {
+  sauvegarderCatLocal();
+  renderCatalogue();
+  showToast('✅ Produits sauvegardés !');
+}
+
+function sauvegarderCatLocal() {
+  localStorage.setItem('mh_catalogue', JSON.stringify(catalogue));
+}
+
+// ========== MODAL ==========
+function ouvrirModal() {
+  document.getElementById('modal-produit').classList.add('open');
+  document.getElementById('modal-nom').value  = '';
+  document.getElementById('modal-prix').value = '';
+  setTimeout(() => document.getElementById('modal-nom').focus(), 100);
+}
+
+function fermerModal() {
+  document.getElementById('modal-produit').classList.remove('open');
+}
+
+function confirmerNouveauProduit() {
+  const nom  = document.getElementById('modal-nom').value.trim();
+  const prix = parseFloat(document.getElementById('modal-prix').value) || 0;
+  if (!nom) { showToast('Entrez un nom de produit'); return; }
+  const p = { id: Date.now(), nom, prix };
+  catalogue.push(p);
+  sauvegarderCatLocal();
+  renderCatalogue();
+  fermerModal();
+  ajouterLigne(p);
+}
+
+// ========== NAVIGATION ==========
+function afficherPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.getElementById('nav-' + page).classList.add('active');
+  if (page === 'catalogue')  renderCatalogueEdit();
+  if (page === 'historique') renderHistorique();
+}
+
+// ========== TOAST ==========
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ========== DÉMARRAGE ==========
+init();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
