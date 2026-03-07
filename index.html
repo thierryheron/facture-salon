@@ -237,12 +237,10 @@
 
       body { background: white; font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #000; }
 
-      /* Mode aperçu actif : on masque tout sauf l'aperçu */
-      body.apercu-actif nav,
-      body.apercu-actif .page,
-      body.apercu-actif #modal-produit { display: none !important; }
-      body.apercu-actif #apercu-overlay { position: static !important; background: white !important; }
-      body.apercu-actif #apercu-wrap { box-shadow: none !important; border-radius: 0 !important; margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+      /* Toujours masquer nav et pages quand on imprime depuis l'aperçu */
+      nav, .page, #modal-produit { display: none !important; }
+      #apercu-overlay { display: block !important; position: static !important; background: white !important; overflow: visible !important; }
+      #apercu-wrap { box-shadow: none !important; border-radius: 0 !important; margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
 
       .facture-header {
         display: grid !important;
