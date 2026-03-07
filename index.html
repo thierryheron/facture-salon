@@ -233,11 +233,16 @@
 
       nav, .catalogue-section, .remises-section, .actions-section,
       .astuce-envoi, .page-catalogue, .page-historique, .ligne-facture .btn-suppr,
-      .toast, .modal-overlay { display: none !important; }
+      .toast, .modal-overlay, #apercu-barre, #apercu-conseil { display: none !important; }
 
       body { background: white; font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #000; }
-      .page { display: block !important; padding: 0; max-width: 100%; }
-      #page-facture { display: block !important; }
+
+      /* Mode aperçu actif : on masque tout sauf l'aperçu */
+      body.apercu-actif nav,
+      body.apercu-actif .page,
+      body.apercu-actif #modal-produit { display: none !important; }
+      body.apercu-actif #apercu-overlay { position: static !important; background: white !important; }
+      body.apercu-actif #apercu-wrap { box-shadow: none !important; border-radius: 0 !important; margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
 
       .facture-header {
         display: grid !important;
@@ -753,12 +758,14 @@ function voirFacture() {
   document.getElementById('apercu-titre').textContent = 'Facture ' + d.numFact;
   document.getElementById('apercu-wrap').innerHTML = genererCorpsFacture(d);
   document.getElementById('apercu-overlay').classList.add('open');
+  document.body.classList.add('apercu-actif');
   window.scrollTo(0, 0);
   showToast('✅ Facture sauvegardée');
 }
 
 function fermerApercu() {
   document.getElementById('apercu-overlay').classList.remove('open');
+  document.body.classList.remove('apercu-actif');
 }
 
 // ========== SAUVEGARDER HISTORIQUE ==========
